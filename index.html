@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Transformasi Titik Lengkap</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background: #f3f3f3;
+      margin: 0;
+      padding: 0;
+    }
+    h1 {
+      background: #4a90e2;
+      color: white;
+      padding: 12px 0;
+      margin: 0;
+    }
+    .container {
+      margin: 20px auto;
+      width: 420px;
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+    label, select, input, button, textarea {
+      display: block;
+      margin: 10px auto;
+      width: 90%;
+      padding: 8px;
+      font-size: 16px;
+    }
+    textarea {
+      resize: none;
+      height: 70px;
+    }
+    button {
+      background: #4a90e2;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    button:hover {
+      background: #3a7bd5;
+    }
+    canvas {
+      border: 1px solid #333;
+      background: white;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Transformasi Beberapa Titik</h1>
+
+  <div class="container">
+    <label>Masukkan Beberapa Titik (format: (x1,y1), (x2,y2), ... )</label>
+    <textarea id="titikInput" placeholder="Contoh: (1,2), (3,4), (4,1), (2,0)"></textarea>
+
+    <label>Pilih Transformasi:</label>
+    <select id="transformasi" onchange="tampilkanInput()">
+      <option value="translasi">Translasi</option>
+      <option value="dilatasi">Dilatasi</option>
+      <option value="rotasi">Rotasi</option>
+      <option value="refleksi">Refleksi</option>
+    </select>
+
+    <div id="parameter"></div>
+
+    <button onclick="hitungTransformasi()">Hitung & Tampilkan</button>
+
+    <canvas id="kanvas" width="400" height="400"></canvas>
+    <p id="hasil"></p>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("kanvas");
+    const ctx = canvas.getContext("2d");
+    const center = { x: 200, y: 200 };
+    const gridSize = 20;
+
+    function drawGrid() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = "#ddd";
+      ctx.font = "10px Arial";
+      ctx.fillStyle = "#555";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      for (let i = 0; i <= canvas.width; i += gridSize) {
+        ctx.beginPath();
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i, canvas.height);
+        ctx.stroke();
+
+        const xValue = (i - center.x) / gridSize;
+        if (xValue !== 0) ctx.fillText(xValue, i, center.y + 10);
+      }
+
+      for (let j = 0; j <= canvas.height; j += gridSize) {
+        ctx.beginPath();
+        ctx.moveTo(0, j);
+        ctx.lineTo(canvas.width, j);
+        ctx.stroke();
+
+        const yValue = (center.y - j) / gridSize;
+        if (yValue !== 0) ctx.fillText(yValue, center.x + 15, j);
+      }
+
+      ctx.strokeStyle = "#000";
+      ctx.beginPath();
+      ctx.moveTo(0, center.y);
+      ctx.lineTo(canvas.width, center.y);
+      ctx.moveTo(center.x, 0);
+      ctx.lineTo(center.x, canvas.height);
+      ctx.stroke();
+
+      ctx.fillStyle = "#000";
+      ctx.fillText("X", canvas.width - 10, center.y - 10);
+      ctx.fillText("Y", center.x + 10, 10);
+    }
+
+    function tampilkanInput() {
+      const type = document.getElementById("transformasi").value;
+      const paramDiv = document.getElementById("parameter");
+      if (type === "translasi") {
+        paramDiv.innerHTML = `
+          <label>Translasi (tx, ty):</label>
+          <input type="number" id="tx" placeholder="tx">
+          <input type="number" id="ty" placeholder="ty">
+        `;
+      } else if (type === "dilatasi") {
+        paramDiv.innerHTML = `
+          <label>Skala (k):</label>
+          <input type="number" id="k" placeholder="Contoh: 2">
+        `;
+      } else if (type === "rotasi") {
+        paramDiv.innerHTML = `
+          <label>Sudut rotasi (derajat, berlawanan jarum jam):</label>
+          <input type="number" id="theta" placeholder="Contoh: 90">
+        `;
+      } else if (type === "refleksi") {
+        paramDiv.innerHTML = `
+          <label>Refleksi terhadap:</label>
+          <select id="sumbu">
+            <option value="x">Sumbu X</option>
+            <option value="y">Sumbu Y</option>
+            <option value="y=x">Garis y = x</option>
+            <option value="y=-x">Garis y = -x</option>
+            <option value="titik">Titik asal (0,0)</option>
+          </select>
+        `;
+      }
+    }
+
+    function gambarTitik(x, y, warna, label) {
+      const px = center.x + x * gridSize;
+      const py = center.y - y * gridSize;
+      ctx.fillStyle = warna;
+      ctx.beginPath();
+      ctx.arc(px, py, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillText(label, px + 6, py - 6);
+    }
+
+    function parseInput(str) {
+      const matches = str.match(/\((-?\d+\.?\d*),\s*(-?\d+\.?\d*)\)/g);
+      if (!matches) return [];
+      return matches.map(m => {
+        const [x, y] = m.replace(/[()]/g, "").split(",").map(Number);
+        return { x, y };
+      });
+    }
+
+    function gambarGarisAntarTitik(x1, y1, x2, y2) {
+      const px1 = center.x + x1 * gridSize;
+      const py1 = center.y - y1 * gridSize;
+      const px2 = center.x + x2 * gridSize;
+      const py2 = center.y - y2 * gridSize;
+
+      ctx.strokeStyle = "rgba(0,0,0,0.4)";
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(px1, py1);
+      ctx.lineTo(px2, py2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // 🔹 Fungsi baru: gambar bangun dari titik-titik
+    function gambarBangun(titikArray, warnaGaris) {
+      if (titikArray.length < 2) return;
+      ctx.beginPath();
+      const p0x = center.x + titikArray[0].x * gridSize;
+      const p0y = center.y - titikArray[0].y * gridSize;
+      ctx.moveTo(p0x, p0y);
+      for (let i = 1; i < titikArray.length; i++) {
+        const px = center.x + titikArray[i].x * gridSize;
+        const py = center.y - titikArray[i].y * gridSize;
+        ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.strokeStyle = warnaGaris;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    function hitungTransformasi() {
+      const str = document.getElementById("titikInput").value;
+      const type = document.getElementById("transformasi").value;
+      const titik = parseInput(str);
+
+      if (titik.length === 0) {
+        alert("Format titik salah! Contoh: (1,2), (3,4)");
+        return;
+      }
+
+      let hasil = [];
+
+      for (let t of titik) {
+        let xBaru = t.x;
+        let yBaru = t.y;
+
+        if (type === "translasi") {
+          const tx = parseFloat(document.getElementById("tx").value);
+          const ty = parseFloat(document.getElementById("ty").value);
+          xBaru = t.x + tx;
+          yBaru = t.y + ty;
+        } else if (type === "dilatasi") {
+          const k = parseFloat(document.getElementById("k").value);
+          xBaru = k * t.x;
+          yBaru = k * t.y;
+        } else if (type === "rotasi") {
+          const theta = parseFloat(document.getElementById("theta").value) * Math.PI / 180;
+          xBaru = t.x * Math.cos(theta) - t.y * Math.sin(theta);
+          yBaru = t.x * Math.sin(theta) + t.y * Math.cos(theta);
+        } else if (type === "refleksi") {
+          const sumbu = document.getElementById("sumbu").value;
+          if (sumbu === "x") yBaru = -t.y;
+          else if (sumbu === "y") xBaru = -t.x;
+          else if (sumbu === "y=x") { xBaru = t.y; yBaru = t.x; }
+          else if (sumbu === "y=-x") { xBaru = -t.y; yBaru = -t.x; }
+          else if (sumbu === "titik") { xBaru = -t.x; yBaru = -t.y; }
+        }
+
+        hasil.push({ x: xBaru, y: yBaru });
+      }
+
+      drawGrid();
+
+      for (let i = 0; i < titik.length; i++) {
+        gambarGarisAntarTitik(titik[i].x, titik[i].y, hasil[i].x, hasil[i].y);
+        gambarTitik(titik[i].x, titik[i].y, "red", `A${i + 1}`);
+        gambarTitik(hasil[i].x, hasil[i].y, "blue", `A${i + 1}'`);
+      }
+
+      // 🔸 Gambar bangun datar dari titik-titik
+      if (titik.length >= 3) {
+        gambarBangun(titik, "red");
+        gambarBangun(hasil, "blue");
+      }
+
+      const textHasil = hasil.map((h, i) => `A${i + 1}'(${h.x.toFixed(2)}, ${h.y.toFixed(2)})`).join(", ");
+      document.getElementById("hasil").innerHTML = `<b>Hasil:</b> ${textHasil}`;
+    }
+
+    tampilkanInput();
+    drawGrid();
+  </script>
+</body>
+</html>
